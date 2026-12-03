@@ -1,0 +1,27 @@
+name: PVPUtility-Server-OpenRealm
+version: '${version}'
+main: com.openrealm.pvputility.PVPUtilityPlugin
+api-version: '1.13'
+authors:
+  - OpenRealm
+description: Cross-version modular PVP utility items plugin (1.8.8 - 26.3)
+depend:
+  - packetevents
+
+commands:
+  pvputil:
+    description: Manage PVPUtility-Server-OpenRealm items and configuration
+    aliases:
+      - outility
+      - pu
+      - pvpu
+    usage: /pvputil <give|list|reload>
+    permission: pvputility.admin
+
+permissions:
+  pvputility.admin:
+    description: Allows giving utility items and reloading plugin configuration
+    default: op
+  pvputility.use.*:
+    description: Allows using all utility items
+    default: true

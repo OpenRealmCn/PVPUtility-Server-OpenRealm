@@ -1,0 +1,187 @@
+# ==============================================================================
+# PVPUtility-Server-OpenRealm Configuration
+# 兼容版本: Spigot / Paper 1.8.8 (1.8.9) ~ 1.20.1 ~ 26.3
+# ==============================================================================
+
+# NBT 识别与写入配置
+nbt:
+  # 写入到物品自定义 NBT 的主字段键名 (1.20.5+ 自动写入 minecraft:custom_data)
+  key: "id"
+  # 道具 NBT ID 前缀 (如 Outility:echo_pearl)
+  prefix: "Outility"
+  # 读取物品 NBT 时的兼容字段列表 (按顺序匹配，同时兼容 1.14+ PDC outility:id)
+  fallback-read-keys:
+    - "id"
+    - "outility_id"
+    - "sw_id"
+
+# 通用行为设置
+general:
+  # 创造模式下使用消耗类道具是否扣除物品
+  consume-in-creative: false
+  # 管理员/系统消息前缀 (支持 & 与 § 颜色代码)
+  message-prefix: "&8[&bOutility&8] &r"
+
+messages:
+  no-permission: "&c你没有权限执行此操作。"
+  reload-success: "&a配置与所有道具模块已成功重载。"
+  player-not-found: "&c未找到在线玩家: &e%player%"
+  unknown-item: "&c未知的道具 ID: &e%item%"
+  give-success: "&a已给予 &e%player% &ax%amount% &r%item_name% &7(%nbt_id%)"
+  give-all-success: "&a已给予 &e%player% &a全部 &e%count% &a件道具 (每件 x%amount%)。"
+
+# ==============================================================================
+# 模块化道具配置（每个模块均可在独立节点下开关与调整参数）
+# ==============================================================================
+modules:
+  # ----------------------------------------------------------------------------
+  # 1. 回响珍珠 (Outility:echo_pearl)
+  # ----------------------------------------------------------------------------
+  echo_pearl:
+    enabled: true
+    item:
+      material: "ENDER_PEARL"
+      display-name: "&5回响珍珠"
+      lore:
+        - "&7投掷一枚“虚假”的末影珍珠"
+        - "&7落点生成 1.5 秒的玩家残影"
+        - "&8不会传送使用者，但会发出真实音效"
+        - "&e右键使用 · 单次消耗"
+    settings:
+      # 复用原版末影珍珠飞行逻辑，最大飞行距离（格）；<= 0 表示不限制距离直到碰撞方块/实体
+      max-distance: 24.0
+      # 残影持续时间（tick，20 ticks = 1 秒，默认 30 ticks = 1.5 秒）
+      afterimage-duration-ticks: 30
+      # 残影对附近多少格内玩家可见
+      view-distance: 64.0
+      # 是否在假珍珠飞行途中播放轻微轨迹粒子
+      trail-particles: true
+      # 投掷音效
+      throw-sound: "ENTITY_ENDER_PEARL_THROW"
+      # 落点音效（真实传送音效）
+      land-sound: "ENTITY_ENDERMAN_TELEPORT"
+      # 假人是否隐藏头顶名牌（false = 显示使用者真实用户名与皮肤）
+      hide-nametag: false
+      # 方块内贴合最近可站立面的搜索半径（格）
+      snap-search-radius: 2
+
+  # ----------------------------------------------------------------------------
+  # 2. 苦痛契约 (Outility:pain_contract)
+  # ----------------------------------------------------------------------------
+  pain_contract:
+    enabled: true
+    item:
+      material: "NETHER_STAR"
+      display-name: "&4苦痛契约"
+      lore:
+        - "&7撕毁契约：立即失去 2 颗心"
+        - "&7获得 8 秒速度 II 与 3秒 力量I"
+        - "&8生命值低于 3 颗心时无法使用"
+        - "&e右键使用 · 单次消耗"
+    settings:
+      # 当前生命值 <= 此值时拒绝使用（6.0 = 3 颗心）
+      min-health-exclusive: 6.0
+      # 立即失去的生命值（4.0 = 2 颗心，无击退）
+      self-damage: 4.0
+      # 速度效果时长（tick，160 = 8 秒）与等级（2 = 速度 II）
+      speed-duration-ticks: 160
+      speed-level: 2
+      # 力量效果时长（tick，60 = 3 秒）与等级（1 = 力量 I）
+      strength-duration-ticks: 60
+      strength-level: 1
+      use-sound: "ENTITY_WITHER_HURT"
+      reject-sound: "ENTITY_VILLAGER_NO"
+      reject-message: "&c生命不足，契约拒绝回应"
+
+  # ----------------------------------------------------------------------------
+  # 3. 噬主之刃 (Outility:parasite_blade)
+  # ----------------------------------------------------------------------------
+  parasite_blade:
+    enabled: true
+    item:
+      material: "IRON_SWORD"
+      # 默认剩余耐久（20 耐久）
+      durability: 20
+      display-name: "&c噬主之刃"
+      lore:
+        - "&7命中敌人：额外造成 1 颗心真实伤害"
+        - "&c每次命中：自身失去半颗心"
+        - "&8只对玩家触发额外伤害"
+        - "&8无法被护甲、保护与抗性提升减免"
+    settings:
+      # 对敌方玩家额外造成的真实伤害（2.0 = 1 颗心）
+      target-true-damage: 2.0
+      # 对使用者自身造成的真实伤害（1.0 = 半颗心，无击退）
+      self-true-damage: 1.0
+      # 内部冷却（毫秒，250 = 0.25 秒，避免 1.8.9 无敌帧重复触发）
+      internal-cooldown-ms: 250
+      # 是否直接穿透吸收血量（金心）扣减真实红心
+      pierce-absorption: true
+      # 免疫目标的抗性提升药水效果（无视抗性减伤）
+      ignore-resistance: true
+      # 仅对玩家生效（为 true 时怪物/动物不触发额外真伤）
+      players-only: true
+
+  # ----------------------------------------------------------------------------
+  # 4. 静默斗篷 (Outility:silent_cloak)
+  # ----------------------------------------------------------------------------
+  silent_cloak:
+    enabled: true
+    item:
+      material: "CHAINMAIL_CHESTPLATE"
+      display-name: "&b静默斗篷"
+      lore:
+        - "&7右键获得 6 秒隐身"
+        - "&c隐身期间无法造成任何直接伤害"
+        - "&8仍可放置方块、拆桥、使用道具"
+        - "&e右键使用 · 单次消耗"
+    settings:
+      # 隐身与禁伤持续时间（tick，120 = 6 秒）
+      duration-ticks: 120
+      # 反外挂发包级完全隐身：销毁其他客户端实体并拦截全部移动/坐标/装备/元数据/粒子同步包（保留Tab列表）
+      anti-esp-vanish: true
+      # 当 anti-esp-vanish 为 false 时，是否仅隐藏护甲与手持物
+      hide-equipment: true
+      # 隐身期间是否允许药水伤害（默认 true：药水伤害不取消）
+      allow-potion-damage: true
+      use-sound: "ENTITY_ILLUSIONER_MIRROR_MOVE"
+      end-sound: "ENTITY_ENDERMAN_TELEPORT"
+      blocked-attack-message: ""
+
+  # ----------------------------------------------------------------------------
+  # 5. 记忆残影 (Outility:memory_echo)
+  # ----------------------------------------------------------------------------
+  memory_echo:
+    enabled: true
+    item:
+      material: "ENDER_EYE"
+      display-name: "&d记忆残影"
+      lore:
+        - "&7记录当前位置"
+        - "&7 4 秒后强制传送回记录点"
+        - "&c不可取消；死亡或掉入虚空不会触发"
+        - "&8对手可能预判你的回归点,若回归点被方块堵住，直接死亡"
+        - "&e右键使用 · 单次消耗"
+    settings:
+      # 延迟回归时间（tick，80 = 4 秒）
+      recall-delay-ticks: 80
+      # 传送开始时持续显示粒子时长（tick，20 = 1.0 秒）
+      start-particle-ticks: 20
+      # 传送回之前多久开始持续显示粒子直至传回（tick，30 = 1.5 秒）
+      pre-return-particle-ticks: 30
+      # 传送前多久播放预警音效（tick，10 = 0.5 秒）
+      warning-before-ticks: 10
+      # 使用冷却时间（秒，默认 0 = 无冷却）
+      cooldown-seconds: 0
+      # 触发倒计时期间不允许再次使用
+      prevent-overlap: true
+      # 回归点被实心方块堵住时是否直接死亡
+      kill-on-blocked: true
+      record-sound: "BLOCK_ENCHANTMENT_TABLE_USE"
+      warning-sound: "ENTITY_ENDERMAN_TELEPORT"
+      teleport-sound: "ENTITY_ENDERMAN_TELEPORT"
+      cooldown-message: "&c记忆残影冷却中，还需 &e%seconds% &c秒。"
+      already-active-message: "&c你已经有一个正在生效的记忆残影！"
+      recorded-message: "&d已记录当前位置，&e4 &d秒后将强制回归！"
+      void-cancel-message: "&c你掉入了虚空，记忆残影已失效。"
+      blocked-death-message: "&c你的回归点被方块堵住，记忆残影撕裂了你的躯体！"
