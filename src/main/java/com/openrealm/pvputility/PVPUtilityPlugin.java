@@ -5,38 +5,28 @@ import com.openrealm.pvputility.compat.packet.EquipmentHideService;
 import com.openrealm.pvputility.compat.packet.FakePlayerService;
 import com.openrealm.pvputility.item.CustomItemFactory;
 import com.openrealm.pvputility.item.ItemNbtService;
+import com.openrealm.pvputility.listener.PlayerCleanupListener;
 import com.openrealm.pvputility.module.EchoPearlModule;
 import com.openrealm.pvputility.module.MemoryEchoModule;
 import com.openrealm.pvputility.module.ModuleManager;
 import com.openrealm.pvputility.module.PainContractModule;
 import com.openrealm.pvputility.module.ParasiteBladeModule;
 import com.openrealm.pvputility.module.SilentCloakModule;
+import com.openrealm.pvputility.util.Utf8ConfigLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 
 /**
  * Main entry point for {@code PVPUtility-Server-OpenRealm}.
  * <p>
  * Cross-version modular PVP utility plugin targeting Spigot / Paper 1.8.8 (1.8.9), 1.20.1, and 26.3.
  */
-public class PVPUtilityPlugin extends JavaPlugin implements Listener {
+public class PVPUtilityPlugin extends JavaPlugin {
 
     private FileConfiguration utf8Config;
     private ItemNbtService itemNbtService;
@@ -75,7 +65,7 @@ public class PVPUtilityPlugin extends JavaPlugin implements Listener {
         registerDefaultModules();
         this.moduleManager.enableAll();
 
-        Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new PlayerCleanupListener(moduleManager), this);
 
         PvpUtilityCommand commandHandler = new PvpUtilityCommand(this);
         PluginCommand cmd = getCommand("pvputil");
@@ -105,7 +95,7 @@ public class PVPUtilityPlugin extends JavaPlugin implements Listener {
     /**
      * Always returns the UTF-8 loaded configuration.
      * Fixes Spigot 1.8.8 on Windows where Bukkit's default {@code YamlConfiguration.loadConfiguration(File)}
-     * reads using the system charset (GBK) instead of UTF-8, corrupting Chinese text and § codes.
+     * reads using the system charset (GBK) instead of UTF-8, corrupting Chinese text and color codes.
      */
     @Override
     public FileConfiguration getConfig() {
@@ -118,25 +108,7 @@ public class PVPUtilityPlugin extends JavaPlugin implements Listener {
     @Override
     public void reloadConfig() {
         File configFile = new File(getDataFolder(), "config.yml");
-        YamlConfiguration loaded = new YamlConfiguration();
-        if (configFile.exists()) {
-            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(configFile), StandardCharsets.UTF_8)) {
-                loaded.load(reader);
-            } catch (Exception e) {
-                getLogger().severe("Failed to load config.yml in UTF-8: " + e.getMessage());
-            }
-        }
-        try (InputStream defStream = getResource("config.yml")) {
-            if (defStream != null) {
-                try (InputStreamReader defReader = new InputStreamReader(defStream, StandardCharsets.UTF_8)) {
-                    YamlConfiguration defConfig = YamlConfiguration.loadConfiguration(defReader);
-                    loaded.setDefaults(defConfig);
-                }
-            }
-        } catch (IOException e) {
-            getLogger().warning("Failed to load default config.yml in UTF-8: " + e.getMessage());
-        }
-        this.utf8Config = loaded;
+        this.utf8Config = Utf8ConfigLoader.load(configFile, getResource("config.yml"), getLogger());
     }
 
     @Override
@@ -145,15 +117,7 @@ public class PVPUtilityPlugin extends JavaPlugin implements Listener {
             return;
         }
         File configFile = new File(getDataFolder(), "config.yml");
-        File parent = configFile.getParentFile();
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
-        }
-        try (Writer writer = new OutputStreamWriter(new FileOutputStream(configFile), StandardCharsets.UTF_8)) {
-            writer.write(utf8Config.saveToString());
-        } catch (IOException e) {
-            getLogger().severe("Could not save config.yml in UTF-8: " + e.getMessage());
-        }
+        Utf8ConfigLoader.save(utf8Config, configFile, getLogger());
     }
 
     /**
@@ -193,13 +157,6 @@ public class PVPUtilityPlugin extends JavaPlugin implements Listener {
             return true;
         } catch (ClassNotFoundException e) {
             return false;
-        }
-    }
-
-    @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        if (moduleManager != null) {
-            moduleManager.cleanupPlayer(event.getPlayer());
         }
     }
 

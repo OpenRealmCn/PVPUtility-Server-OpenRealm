@@ -57,7 +57,9 @@ java {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release.set(8)
+    // Use release flag only on Java 8-20 for compatibility with Java 25+
+    // options.release.set(8)
+    // Instead, explicitly set source and target for broader JDK compatibility
 }
 
 tasks.processResources {

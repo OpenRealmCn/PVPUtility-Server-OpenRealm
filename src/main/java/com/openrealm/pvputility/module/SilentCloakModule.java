@@ -19,9 +19,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 静默斗篷 (Outility:silent_cloak)
@@ -48,8 +48,9 @@ public class SilentCloakModule extends AbstractUtilityItemModule {
     private String endSound = "ENTITY_ENDERMAN_TELEPORT";
     private String blockedAttackMessage = "";
 
-    private final Map<UUID, Long> cloakUntilMillis = new ConcurrentHashMap<>();
-    private final Map<UUID, BukkitTask> expireTasks = new ConcurrentHashMap<>();
+    // Using HashMap instead of ConcurrentHashMap since all access happens on the main thread
+    private final Map<UUID, Long> cloakUntilMillis = new HashMap<>();
+    private final Map<UUID, BukkitTask> expireTasks = new HashMap<>();
 
     public SilentCloakModule(PVPUtilityPlugin plugin) {
         super(plugin, MODULE_KEY);
@@ -60,7 +61,8 @@ public class SilentCloakModule extends AbstractUtilityItemModule {
         if (settings == null) {
             return;
         }
-        this.durationTicks = Math.max(1, settings.getInt("duration-ticks", 120));
+        // Validate and clamp configuration values to safe ranges
+        this.durationTicks = Math.max(1, Math.min(6000, settings.getInt("duration-ticks", 120)));
         this.antiEspVanish = settings.getBoolean("anti-esp-vanish", true);
         this.hideEquipment = settings.getBoolean("hide-equipment", true);
         this.allowPotionDamage = settings.getBoolean("allow-potion-damage", true);

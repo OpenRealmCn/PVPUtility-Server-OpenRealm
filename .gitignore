@@ -5,3 +5,8 @@ build/
 .vscode/
 .DS_Store
 *.log
+
+# Documentation (temporary/review files)
+CODE_REVIEW.md
+FIXES_APPLIED.md
+JAVA_VERSION_ISSUE.md

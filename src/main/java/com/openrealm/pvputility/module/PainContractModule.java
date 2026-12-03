@@ -39,12 +39,13 @@ public class PainContractModule extends AbstractUtilityItemModule {
         if (settings == null) {
             return;
         }
-        this.minHealthExclusive = settings.getDouble("min-health-exclusive", 6.0D);
-        this.selfDamage = settings.getDouble("self-damage", 4.0D);
-        this.speedDurationTicks = settings.getInt("speed-duration-ticks", 160);
-        this.speedLevel = settings.getInt("speed-level", 2);
-        this.strengthDurationTicks = settings.getInt("strength-duration-ticks", 60);
-        this.strengthLevel = settings.getInt("strength-level", 1);
+        // Validate and clamp configuration values to safe ranges
+        this.minHealthExclusive = Math.max(0.0D, Math.min(20.0D, settings.getDouble("min-health-exclusive", 6.0D)));
+        this.selfDamage = Math.max(0.0D, Math.min(20.0D, settings.getDouble("self-damage", 4.0D)));
+        this.speedDurationTicks = Math.max(1, Math.min(6000, settings.getInt("speed-duration-ticks", 160)));
+        this.speedLevel = Math.max(1, Math.min(10, settings.getInt("speed-level", 2)));
+        this.strengthDurationTicks = Math.max(1, Math.min(6000, settings.getInt("strength-duration-ticks", 60)));
+        this.strengthLevel = Math.max(1, Math.min(10, settings.getInt("strength-level", 1)));
         this.useSound = settings.getString("use-sound", "ENTITY_WITHER_HURT");
         this.rejectSound = settings.getString("reject-sound", "ENTITY_VILLAGER_NO");
         this.rejectMessage = settings.getString("reject-message", "§c生命不足，契约拒绝回应");

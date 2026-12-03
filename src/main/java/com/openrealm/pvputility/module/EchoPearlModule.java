@@ -19,10 +19,10 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -50,9 +50,10 @@ public class EchoPearlModule extends AbstractUtilityItemModule {
     private boolean hideNametag = false;
     private int snapSearchRadius = 2;
 
-    private final Map<UUID, TrackedEchoPearl> activePearls = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> suppressTeleportUntil = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> recentlyResolvedPearls = new ConcurrentHashMap<>();
+    // Using HashMap instead of ConcurrentHashMap since all access happens on the main thread (Bukkit scheduler)
+    private final Map<UUID, TrackedEchoPearl> activePearls = new HashMap<>();
+    private final Map<UUID, Long> suppressTeleportUntil = new HashMap<>();
+    private final Map<UUID, Long> recentlyResolvedPearls = new HashMap<>();
     private BukkitTask trackerTask;
 
     public EchoPearlModule(PVPUtilityPlugin plugin) {
@@ -64,14 +65,15 @@ public class EchoPearlModule extends AbstractUtilityItemModule {
         if (settings == null) {
             return;
         }
-        this.maxDistance = settings.getDouble("max-distance", 24.0D);
-        this.afterimageDurationTicks = Math.max(1, settings.getInt("afterimage-duration-ticks", 30));
-        this.viewDistance = Math.max(16.0D, settings.getDouble("view-distance", 64.0D));
+        // Validate and clamp configuration values to safe ranges
+        this.maxDistance = Math.max(0.0D, Math.min(128.0D, settings.getDouble("max-distance", 24.0D)));
+        this.afterimageDurationTicks = Math.max(1, Math.min(600, settings.getInt("afterimage-duration-ticks", 30)));
+        this.viewDistance = Math.max(16.0D, Math.min(256.0D, settings.getDouble("view-distance", 64.0D)));
         this.trailParticles = settings.getBoolean("trail-particles", true);
         this.throwSound = settings.getString("throw-sound", "ENTITY_ENDER_PEARL_THROW");
         this.landSound = settings.getString("land-sound", "ENTITY_ENDERMAN_TELEPORT");
         this.hideNametag = settings.getBoolean("hide-nametag", false);
-        this.snapSearchRadius = Math.max(1, settings.getInt("snap-search-radius", 2));
+        this.snapSearchRadius = Math.max(1, Math.min(10, settings.getInt("snap-search-radius", 2)));
     }
 
     @Override

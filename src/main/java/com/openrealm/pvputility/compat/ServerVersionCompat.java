@@ -15,6 +15,8 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.lang.reflect.Method;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Cross-version Spigot/Paper helper bridging API differences across 1.8.8 (1.8.9), 1.20.1, and 26.3:
@@ -26,6 +28,7 @@ import java.util.Optional;
  */
 public final class ServerVersionCompat {
 
+    private static final Logger LOGGER = Logger.getLogger(ServerVersionCompat.class.getName());
     private static boolean initialized;
     private static Method interactGetHandMethod;
     private static Method invGetMainHandMethod;
@@ -45,30 +48,40 @@ public final class ServerVersionCompat {
         }
         initialized = true;
 
+        // Detect dual-hand support (1.9+)
         try {
             interactGetHandMethod = PlayerInteractEvent.class.getMethod("getHand");
-        } catch (Throwable ignored) {
+            LOGGER.fine("Dual-hand support detected (1.9+)");
+        } catch (Throwable e) {
             interactGetHandMethod = null;
+            LOGGER.fine("Single-hand mode (1.8.x): " + e.getMessage());
         }
 
+        // Detect main/off hand inventory methods (1.9+)
         try {
             invGetMainHandMethod = PlayerInventory.class.getMethod("getItemInMainHand");
             invSetMainHandMethod = PlayerInventory.class.getMethod("setItemInMainHand", ItemStack.class);
             invGetOffHandMethod = PlayerInventory.class.getMethod("getItemInOffHand");
             invSetOffHandMethod = PlayerInventory.class.getMethod("setItemInOffHand", ItemStack.class);
-        } catch (Throwable ignored) {
+            LOGGER.fine("Main/off hand inventory methods available (1.9+)");
+        } catch (Throwable e) {
             invGetMainHandMethod = null;
             invSetMainHandMethod = null;
             invGetOffHandMethod = null;
             invSetOffHandMethod = null;
+            LOGGER.fine("Legacy inventory methods only (1.8.x): " + e.getMessage());
         }
 
+        // Detect world min height method (1.17+)
         try {
             worldGetMinHeightMethod = World.class.getMethod("getMinHeight");
-        } catch (Throwable ignored) {
+            LOGGER.fine("World.getMinHeight() available (1.17+)");
+        } catch (Throwable e) {
             worldGetMinHeightMethod = null;
+            LOGGER.fine("World min height defaulting to 0 (pre-1.17): " + e.getMessage());
         }
 
+        // Detect modern particle API (1.9+)
         try {
             bukkitParticleClass = Class.forName("org.bukkit.Particle");
             worldSpawnParticleMethod = World.class.getMethod(
@@ -80,10 +93,17 @@ public final class ServerVersionCompat {
                     double.class,
                     double.class,
                     double.class);
-        } catch (Throwable ignored) {
+            LOGGER.fine("Modern Particle API available (1.9+)");
+        } catch (Throwable e) {
             bukkitParticleClass = null;
             worldSpawnParticleMethod = null;
+            LOGGER.fine("Using legacy Effect API for particles (1.8.x): " + e.getMessage());
         }
+
+        LOGGER.info("ServerVersionCompat initialized: " +
+                (hasOffHand() ? "Dual-hand" : "Single-hand") +
+                ", " + (worldGetMinHeightMethod != null ? "1.17+ world height" : "legacy world height") +
+                ", " + (bukkitParticleClass != null ? "modern particles" : "legacy particles"));
     }
 
     /**

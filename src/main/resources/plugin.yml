@@ -12,7 +12,7 @@ commands:
   pvputil:
     description: Manage PVPUtility-Server-OpenRealm items and configuration
     aliases:
-      - outility
+      - utility
       - pu
       - pvpu
     usage: /pvputil <give|list|reload>
